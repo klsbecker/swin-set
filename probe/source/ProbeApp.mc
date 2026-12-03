@@ -17,7 +17,6 @@ using Toybox.Activity;
 using Toybox.Attention;
 
 const POOL_M = 25;
-const HOLD_MS = 800;
 // FIT sport/sub_sport values. Activity.SPORT_* needs API 3.2 and the
 // ActivityRecording.* names are deprecated, so the raw FIT numbers are used.
 const FIT_SPORT_SWIMMING = 5;
@@ -74,7 +73,8 @@ class Probe {
     var recError = "";
     var saved = false;
     var timer;
-    var holdTimer;
+    var lapTimer;
+    var pendingLaps = 0;
     var menuTimer;
     var holdFired = false;
     var page = 0;
@@ -91,7 +91,7 @@ class Probe {
         Sensor.enableSensorEvents(method(:onSensor));
         timer = new Timer.Timer();
         timer.start(method(:onTick), 250, true);
-        holdTimer = new Timer.Timer();
+        lapTimer = new Timer.Timer();
         menuTimer = new Timer.Timer();
     }
 
@@ -170,23 +170,8 @@ class Probe {
         if (key == WatchUi.KEY_ESC) {
             pressAt = System.getTimer();
             holdFired = false;
-            holdTimer.stop();
-            holdTimer.start(method(:onHoldTimer), HOLD_MS, false);
         }
         log("pressed key=" + key);
-    }
-
-    // Long press: fires while the button is still down, like native long presses.
-    function onHoldTimer() as Void {
-        if (pressAt == null) {
-            return;
-        }
-        holdFired = true;
-        holdCount += 1;
-        log("hold fired");
-        if (isRecording()) {
-            newSeries();
-        }
     }
 
     // Back/Lap released: a short press is one chegada.
@@ -195,7 +180,6 @@ class Probe {
         if (key != WatchUi.KEY_ESC || pressAt == null) {
             return;
         }
-        holdTimer.stop();
         lastHoldMs = System.getTimer() - pressAt;
         if (lastHoldMs > maxHoldMs) { maxHoldMs = lastHoldMs; }
         pressAt = null;
@@ -246,6 +230,7 @@ class Probe {
     }
 
     function pause() {
+        writeLaps();
         session.stop();
         alert(Attention has :TONE_STOP ? Attention.TONE_STOP : 0);
         showBanner("PARAR", null, Graphics.COLOR_RED, 1200);
@@ -315,14 +300,25 @@ class Probe {
         if (fieldTotal != null) { fieldTotal.setData(laps); }
         if (series == 1 && fieldS1 != null) { fieldS1.setData(seriesLaps); }
         if (series == 2 && fieldS2 != null) { fieldS2.setData(seriesLaps); }
-        WatchUi.requestUpdate();
-        session.addLap();
+        // addLap writes to flash and took up to 1.3 s on the 235; write it
+        // after this handler returns so the new count shows at once.
+        pendingLaps += 1;
+        lapTimer.stop();
+        lapTimer.start(method(:writeLaps), 50, false);
         var now = timerMs();
         var lapMs = now - lastLapTimerMs;
         lastLapTimerMs = now;
         alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
         showBanner("CH " + seriesLaps + "  " + formatTime(lapMs), null, Graphics.COLOR_BLACK, 1000);
         log("lap " + laps + " series " + series + " CH " + seriesLaps + " ms " + lapMs);
+    }
+
+    function writeLaps() as Void {
+        while (pendingLaps > 0 && session != null) {
+            session.addLap();
+            pendingLaps -= 1;
+        }
+        log("laps written");
     }
 
     function newSeries() {
@@ -346,6 +342,7 @@ class Probe {
 
     function saveAndExit() {
         if (session != null) {
+            writeLaps();
             if (session.isRecording()) { session.stop(); }
             var ok = session.save();
             saved = true;

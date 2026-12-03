@@ -1,0 +1,4 @@
+<resources>
+    <bitmap id="LauncherIcon" filename="images/icon.png" />
+    <string id="AppName">Prova235</string>
+</resources>

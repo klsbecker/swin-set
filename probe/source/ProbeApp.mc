@@ -90,7 +90,7 @@ class Probe {
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
         Sensor.enableSensorEvents(method(:onSensor));
         timer = new Timer.Timer();
-        timer.start(method(:onTick), 500, true);
+        timer.start(method(:onTick), 250, true);
         holdTimer = new Timer.Timer();
         menuTimer = new Timer.Timer();
     }
@@ -126,7 +126,7 @@ class Probe {
 
     function alert(tone) {
         if (Attention has :vibrate) {
-            Attention.vibrate([new Attention.VibeProfile(100, 400)]);
+            Attention.vibrate([new Attention.VibeProfile(100, 150)]);
         }
         if (Attention has :playTone) {
             Attention.playTone(tone);
@@ -315,12 +315,13 @@ class Probe {
         if (fieldTotal != null) { fieldTotal.setData(laps); }
         if (series == 1 && fieldS1 != null) { fieldS1.setData(seriesLaps); }
         if (series == 2 && fieldS2 != null) { fieldS2.setData(seriesLaps); }
+        WatchUi.requestUpdate();
         session.addLap();
         var now = timerMs();
         var lapMs = now - lastLapTimerMs;
         lastLapTimerMs = now;
         alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
-        showBanner("CH " + seriesLaps, formatTime(lapMs), Graphics.COLOR_BLACK, 2000);
+        showBanner("CH " + seriesLaps + "  " + formatTime(lapMs), null, Graphics.COLOR_BLACK, 1000);
         log("lap " + laps + " series " + series + " CH " + seriesLaps + " ms " + lapMs);
     }
 
@@ -328,7 +329,7 @@ class Probe {
         series += 1;
         seriesLaps = 0;
         alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
-        showBanner("SÉRIE " + series, null, Graphics.COLOR_BLUE, 2000);
+        showBanner("SÉRIE " + series, null, Graphics.COLOR_BLUE, 1200);
         log("new series " + series);
     }
 
@@ -393,7 +394,12 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         return BehaviorDelegate.onKey(evt);
     }
 
+    // Down: new series while recording (the 235 cannot report a held button).
     function onNextPage() {
+        if (probe.isRecording()) {
+            probe.newSeries();
+            return true;
+        }
         probe.page = (probe.page + 1) % 3;
         WatchUi.requestUpdate();
         return true;
@@ -410,7 +416,10 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
     function onBack() {
         probe.backCount += 1;
         probe.log("onBack");
-        probe.shortBack();
+        // The simulator also sends press/release for Back; those already counted it.
+        if (probe.pressCount == 0) {
+            probe.shortBack();
+        }
         return true;
     }
 
@@ -478,8 +487,8 @@ class ProbeView extends WatchUi.View {
     function drawBanner(dc) {
         var w = dc.getWidth();
         var p = probe;
-        var top = 48;
-        var bh = 84;
+        var top = 66;
+        var bh = 52;
         dc.setColor(p.bannerColor, p.bannerColor);
         dc.fillRectangle(0, top, w, bh);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -506,7 +515,7 @@ class ProbeView extends WatchUi.View {
         drawField(dc, w / 4, 57, 69, "CH TOTAL", p.laps.toString(), false);
         drawField(dc, 3 * w / 4, 57, 69, "METROS", (p.laps * 2 * POOL_M).toString(), false);
         var c = System.getClockTime();
-        drawField(dc, w / 2, 116, 126, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d"), false);
+        drawField(dc, w / 2, 116, 126, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
     }
 
     // Native 2-field layout: heart rate and activity timer.

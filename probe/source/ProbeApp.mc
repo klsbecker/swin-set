@@ -76,6 +76,8 @@ class Probe {
     var lapTimer;
     var pendingLaps = 0;
     var pendingAlert = false;
+    var elapsedMs = 0;
+    var runningSince = null;
     var menuTimer;
     var holdFired = false;
     var page = 0;
@@ -138,12 +140,13 @@ class Probe {
         return session != null && session.isRecording();
     }
 
+    // Activity time kept by the app: Activity.Info.timerTime on the 235 ran
+    // from app launch, not from Start.
     function timerMs() {
-        var info = Activity.getActivityInfo();
-        if (info == null || info.timerTime == null) {
-            return 0;
+        if (runningSince != null) {
+            return elapsedMs + (System.getTimer() - runningSince);
         }
-        return info.timerTime;
+        return elapsedMs;
     }
 
     function onSensor(info as Sensor.Info) as Void {
@@ -214,6 +217,7 @@ class Probe {
                 });
                 createFields();
                 session.start();
+                runningSince = System.getTimer();
                 lastLapTimerMs = 0;
                 alert(Attention has :TONE_START ? Attention.TONE_START : 0);
                 showBanner("IR", null, Graphics.COLOR_DK_GREEN, 1500);
@@ -233,6 +237,10 @@ class Probe {
     function pause() {
         writeLaps();
         session.stop();
+        if (runningSince != null) {
+            elapsedMs += System.getTimer() - runningSince;
+            runningSince = null;
+        }
         alert(Attention has :TONE_STOP ? Attention.TONE_STOP : 0);
         showBanner("PARAR", null, Graphics.COLOR_RED, 1200);
         log("session paused");
@@ -254,6 +262,7 @@ class Probe {
 
     function resume() {
         session.start();
+        runningSince = System.getTimer();
         alert(Attention has :TONE_START ? Attention.TONE_START : 0);
         showBanner("IR", null, Graphics.COLOR_DK_GREEN, 1500);
         log("session resumed");
@@ -329,19 +338,6 @@ class Probe {
         log("laps written alertMs=" + (t1 - t0) + " addLapMs=" + (System.getTimer() - t1));
     }
 
-    function resetSeries() {
-        laps -= seriesLaps;
-        seriesLaps = 0;
-        if (fieldTotal != null) { fieldTotal.setData(laps); }
-        if (series == 1 && fieldS1 != null) { fieldS1.setData(0); }
-        if (series == 2 && fieldS2 != null) { fieldS2.setData(0); }
-        showBanner("SÉRIE " + series + " ZERADA", null, Graphics.COLOR_ORANGE, 1200);
-        pendingAlert = true;
-        lapTimer.stop();
-        lapTimer.start(method(:writeLaps), 50, false);
-        log("series reset " + series + " total " + laps);
-    }
-
     function newSeries() {
         series += 1;
         seriesLaps = 0;
@@ -414,12 +410,7 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         return BehaviorDelegate.onKey(evt);
     }
 
-    // Down: new series while recording (the 235 cannot report a held button).
     function onNextPage() {
-        if (probe.isRecording()) {
-            probe.newSeries();
-            return true;
-        }
         probe.page = (probe.page + 1) % 3;
         WatchUi.requestUpdate();
         return true;
@@ -443,10 +434,10 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    // Hold Up: zero the current series (its chegadas leave the total too).
+    // Hold Up (onMenu on the 235): new series.
     function onMenu() {
         if (probe.isRecording()) {
-            probe.resetSeries();
+            probe.newSeries();
         }
         return true;
     }
@@ -488,7 +479,7 @@ class ProbeView extends WatchUi.View {
         } else {
             drawDiag(dc);
         }
-        if (probe.session != null && !probe.session.isRecording()) {
+        if (!probe.isRecording()) {
             drawStopped(dc);
         }
         if (probe.bannerText != null) {

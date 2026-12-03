@@ -1,0 +1,54 @@
+20:04:12 t=6273732 start fw-mem free=56913 total=65536
+20:04:13 t=6274568 sensor n=1 accel=[-78, -437, -937] nulls=0 hr=null gapMax=0
+20:04:14 t=6275801 onKey key=8
+20:04:16 t=6277070 onKey key=13
+20:04:17 t=6278332 onKey key=8
+20:04:18 t=6278945 onKey key=8
+20:04:19 t=6280222 onKey key=13
+20:04:19 t=6280570 onKey key=4
+20:04:21 t=6281939 fields ok
+20:04:21 t=6282089 session started
+20:04:25 t=6286795 sensor n=11 accel=[-31, -406, -921] nulls=0 hr=null gapMax=3373
+20:04:35 t=6296794 sensor n=21 accel=[-125, -421, -937] nulls=0 hr=null gapMax=3373
+20:04:38 t=6299518 onKey key=4
+20:04:38 t=6299545 session paused
+20:04:44 t=6305086 onKey key=4
+20:04:44 t=6305121 session resumed
+20:04:45 t=6306670 onKey key=4
+20:04:45 t=6306698 session paused
+20:04:48 t=6309795 sensor n=31 accel=[15, 0, -1015] nulls=0 hr=null gapMax=3373
+20:04:59 t=6319911 sensor n=41 accel=[31, 0, -1046] nulls=0 hr=null gapMax=3373
+20:05:09 t=6329916 sensor n=51 accel=[-78, -421, -875] nulls=0 hr=null gapMax=3373
+20:05:19 t=6339910 sensor n=61 accel=[15, -140, -1046] nulls=0 hr=null gapMax=3373
+20:05:29 t=6349910 sensor n=71 accel=[-796, 671, -203] nulls=0 hr=null gapMax=3373
+20:05:33 t=6354191 onKey key=8
+20:05:34 t=6355581 onKey key=13
+20:05:36 t=6356923 onKey key=8
+20:05:37 t=6358367 onKey key=8
+20:05:39 t=6359912 sensor n=81 accel=[0, -109, -1015] nulls=0 hr=null gapMax=3373
+20:05:39 t=6360560 onKey key=8
+20:05:40 t=6361895 onKey key=8
+20:05:41 t=6362542 onKey key=8
+20:05:42 t=6363671 onKey key=13
+20:05:43 t=6364304 onKey key=13
+20:05:44 t=6364972 onKey key=8
+20:05:44 t=6365622 onKey key=8
+20:05:45 t=6366279 onKey key=13
+20:05:46 t=6366925 onKey key=13
+20:05:46 t=6367582 onKey key=13
+20:05:47 t=6368223 onKey key=13
+20:05:47 t=6368884 onKey key=13
+20:05:48 t=6369532 onKey key=4
+20:05:49 t=6370189 session resumed
+20:05:57 t=6377917 sensor n=91 accel=[-78, -93, -1031] nulls=0 hr=85 gapMax=7879
+20:06:03 t=6384046 onKey key=8
+20:06:04 t=6385899 onKey key=13
+20:06:07 t=6387913 sensor n=101 accel=[0, -78, -1000] nulls=0 hr=86 gapMax=7879
+20:06:07 t=6388559 onKey key=13
+20:06:08 t=6389608 onKey key=8
+20:06:09 t=6390257 onKey key=4
+20:06:10 t=6390913 session paused
+20:06:10 t=6391675 onKey key=4
+20:06:11 t=6392326 session resumed
+20:06:13 t=6394094 session saved ok=true laps=0
+20:06:13 t=6394769 exit free=55209

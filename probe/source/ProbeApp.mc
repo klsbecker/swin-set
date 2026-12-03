@@ -50,6 +50,7 @@ class Probe {
     var pressCount = 0;
     var releaseCount = 0;
     var onKeyCount = 0;
+    var backCount = 0;
     var holdCount = 0;
     var lastHoldMs = 0;
     var maxHoldMs = 0;
@@ -404,7 +405,12 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // On the FR235 (fw 8.20) Back/Lap arrives only as this behavior: no
+    // onKey, no press/release events. So a hold cannot be measured.
     function onBack() {
+        probe.backCount += 1;
+        probe.log("onBack");
+        probe.shortBack();
         return true;
     }
 
@@ -549,7 +555,7 @@ class ProbeView extends WatchUi.View {
         var lines = [
             "DIAGNÓSTICO",
             "Segurar: " + p.lastHoldMs + " ms (" + p.holdCount + ")",
-            "Teclas P/S/K " + p.pressCount + "/" + p.releaseCount + "/" + p.onKeyCount,
+            "Teclas P/S/K/B " + p.pressCount + "/" + p.releaseCount + "/" + p.onKeyCount + "/" + p.backCount,
             "Acel " + accel,
             "Eventos " + p.sensorEvents + " nulos " + p.accelNull,
             "Maior intervalo " + p.maxGapMs + " ms",

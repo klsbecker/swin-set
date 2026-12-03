@@ -14,6 +14,7 @@ using Toybox.FitContributor;
 using Toybox.Timer;
 using Toybox.Lang;
 using Toybox.Activity;
+using Toybox.Attention;
 
 const POOL_M = 25;
 const HOLD_MS = 800;
@@ -72,14 +73,25 @@ class Probe {
     var recError = "";
     var saved = false;
     var timer;
+    var holdTimer;
+    var menuTimer;
+    var holdFired = false;
     var page = 0;
+    // Native-style alert: text, background color, expiry (System.getTimer ms).
+    var bannerText = null;
+    var bannerSub = null;
+    var bannerColor = Graphics.COLOR_BLACK;
+    var bannerUntil = 0;
+    var lastLapTimerMs = 0;
 
     function start() {
         log("start fw-mem free=" + System.getSystemStats().freeMemory + " total=" + System.getSystemStats().totalMemory);
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
         Sensor.enableSensorEvents(method(:onSensor));
         timer = new Timer.Timer();
-        timer.start(method(:onTick), 1000, true);
+        timer.start(method(:onTick), 500, true);
+        holdTimer = new Timer.Timer();
+        menuTimer = new Timer.Timer();
     }
 
     function shutdown() {
@@ -97,7 +109,39 @@ class Probe {
     }
 
     function onTick() as Void {
+        if (bannerText != null && System.getTimer() > bannerUntil) {
+            bannerText = null;
+        }
         WatchUi.requestUpdate();
+    }
+
+    function showBanner(text, sub, color, ms) {
+        bannerText = text;
+        bannerSub = sub;
+        bannerColor = color;
+        bannerUntil = System.getTimer() + ms;
+        WatchUi.requestUpdate();
+    }
+
+    function alert(tone) {
+        if (Attention has :vibrate) {
+            Attention.vibrate([new Attention.VibeProfile(100, 400)]);
+        }
+        if (Attention has :playTone) {
+            Attention.playTone(tone);
+        }
+    }
+
+    function isRecording() {
+        return session != null && session.isRecording();
+    }
+
+    function timerMs() {
+        var info = Activity.getActivityInfo();
+        if (info == null || info.timerTime == null) {
+            return 0;
+        }
+        return info.timerTime;
     }
 
     function onSensor(info as Sensor.Info) as Void {
@@ -124,23 +168,53 @@ class Probe {
         pressCount += 1;
         if (key == WatchUi.KEY_ESC) {
             pressAt = System.getTimer();
+            holdFired = false;
+            holdTimer.stop();
+            holdTimer.start(method(:onHoldTimer), HOLD_MS, false);
         }
         log("pressed key=" + key);
     }
 
-    // Returns true when the release closed a hold of Back/Lap.
+    // Long press: fires while the button is still down, like native long presses.
+    function onHoldTimer() as Void {
+        if (pressAt == null) {
+            return;
+        }
+        holdFired = true;
+        holdCount += 1;
+        log("hold fired");
+        if (isRecording()) {
+            newSeries();
+        }
+    }
+
+    // Back/Lap released: a short press is one chegada.
     function keyReleased(key) {
         releaseCount += 1;
-        var held = false;
-        if (key == WatchUi.KEY_ESC && pressAt != null) {
-            lastHoldMs = System.getTimer() - pressAt;
-            if (lastHoldMs > maxHoldMs) { maxHoldMs = lastHoldMs; }
-            pressAt = null;
-            held = lastHoldMs >= HOLD_MS;
-            if (held) { holdCount += 1; }
+        if (key != WatchUi.KEY_ESC || pressAt == null) {
+            return;
         }
-        log("released key=" + key + " ms=" + lastHoldMs + " hold=" + held);
-        return held;
+        holdTimer.stop();
+        lastHoldMs = System.getTimer() - pressAt;
+        if (lastHoldMs > maxHoldMs) { maxHoldMs = lastHoldMs; }
+        pressAt = null;
+        log("released key=" + key + " ms=" + lastHoldMs + " hold=" + holdFired);
+        if (!holdFired) {
+            shortBack();
+        }
+    }
+
+    // Short Back/Lap: lap while an activity exists, exit before starting.
+    function shortBack() {
+        if (session == null) {
+            log("back before start: exit");
+            System.exit();
+        }
+        if (!isRecording()) {
+            showBanner("PARADO", "Start p/ retomar", Graphics.COLOR_RED, 1500);
+            return;
+        }
+        lap();
     }
 
     // (c)
@@ -154,19 +228,58 @@ class Probe {
                 });
                 createFields();
                 session.start();
+                lastLapTimerMs = 0;
+                alert(Attention has :TONE_START ? Attention.TONE_START : 0);
+                showBanner("IR", null, Graphics.COLOR_DK_GREEN, 1500);
                 log("session started");
             } catch (e) {
                 recError = "start: " + e.getErrorMessage();
                 log(recError);
             }
         } else if (session.isRecording()) {
-            session.stop();
-            log("session paused");
+            pause();
         } else {
-            session.start();
-            log("session resumed");
+            resume();
         }
         WatchUi.requestUpdate();
+    }
+
+    function pause() {
+        session.stop();
+        alert(Attention has :TONE_STOP ? Attention.TONE_STOP : 0);
+        showBanner("PARAR", null, Graphics.COLOR_RED, 1200);
+        log("session paused");
+        menuTimer.start(method(:showPauseMenu), 1200, false);
+    }
+
+    // Opened after the red PARAR banner has been seen.
+    function showPauseMenu() as Void {
+        if (isRecording()) {
+            return;
+        }
+        var menu = new WatchUi.Menu();
+        menu.setTitle("Parado");
+        menu.addItem("Retomar", :resume);
+        menu.addItem("Salvar", :save);
+        menu.addItem("Descartar", :discard);
+        WatchUi.pushView(menu, new PauseMenuDelegate(self), WatchUi.SLIDE_UP);
+    }
+
+    function resume() {
+        session.start();
+        alert(Attention has :TONE_START ? Attention.TONE_START : 0);
+        showBanner("IR", null, Graphics.COLOR_DK_GREEN, 1500);
+        log("session resumed");
+    }
+
+    function discardAndExit() {
+        if (session != null) {
+            if (session.isRecording()) { session.stop(); }
+            session.discard();
+            log("session discarded");
+            session = null;
+        }
+        System.exit();
     }
 
     function createFields() {
@@ -202,15 +315,31 @@ class Probe {
         if (series == 1 && fieldS1 != null) { fieldS1.setData(seriesLaps); }
         if (series == 2 && fieldS2 != null) { fieldS2.setData(seriesLaps); }
         session.addLap();
-        log("lap " + laps + " series " + series + " CH " + seriesLaps);
-        WatchUi.requestUpdate();
+        var now = timerMs();
+        var lapMs = now - lastLapTimerMs;
+        lastLapTimerMs = now;
+        alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
+        showBanner("CH " + seriesLaps, formatTime(lapMs), Graphics.COLOR_BLACK, 2000);
+        log("lap " + laps + " series " + series + " CH " + seriesLaps + " ms " + lapMs);
     }
 
     function newSeries() {
         series += 1;
         seriesLaps = 0;
+        alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
+        showBanner("SÉRIE " + series, null, Graphics.COLOR_BLUE, 2000);
         log("new series " + series);
-        WatchUi.requestUpdate();
+    }
+
+    function formatTime(ms) {
+        var t = ms / 1000;
+        var h = t / 3600;
+        var m = (t % 3600) / 60;
+        var sec = t % 60;
+        if (h > 0) {
+            return h + ":" + m.format("%02d") + ":" + sec.format("%02d");
+        }
+        return m.format("%02d") + ":" + sec.format("%02d");
     }
 
     function saveAndExit() {
@@ -218,6 +347,7 @@ class Probe {
             if (session.isRecording()) { session.stop(); }
             var ok = session.save();
             saved = true;
+            alert(Attention has :TONE_SUCCESS ? Attention.TONE_SUCCESS : 0);
             log("session saved ok=" + ok + " laps=" + laps);
             session = null;
         }
@@ -236,21 +366,12 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
 
     function onKeyPressed(evt) {
         probe.keyPressed(evt.getKey());
-        return false;
+        return true;
     }
 
     function onKeyReleased(evt) {
-        var key = evt.getKey();
-        var held = probe.keyReleased(key);
-        if (key == WatchUi.KEY_ESC) {
-            if (held) {
-                probe.newSeries();
-            } else {
-                probe.lap();
-            }
-            return true;
-        }
-        return false;
+        probe.keyReleased(evt.getKey());
+        return true;
     }
 
     function onKey(evt) {
@@ -262,19 +383,25 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
             return true;
         }
         if (key == WatchUi.KEY_ESC) {
-            return true; // handled on release; never exit with Back
+            // Fallback when the device sends no press/release events.
+            if (probe.pressCount == 0) {
+                probe.shortBack();
+            }
+            return true;
         }
         return BehaviorDelegate.onKey(evt);
     }
 
     function onNextPage() {
-        probe.page = 1 - probe.page;
+        probe.page = (probe.page + 1) % 3;
         WatchUi.requestUpdate();
         return true;
     }
 
     function onPreviousPage() {
-        return onNextPage();
+        probe.page = (probe.page + 2) % 3;
+        WatchUi.requestUpdate();
+        return true;
     }
 
     function onBack() {
@@ -282,8 +409,29 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onMenu() {
-        probe.saveAndExit();
+        if (probe.isRecording()) {
+            probe.pause();
+        }
         return true;
+    }
+}
+
+class PauseMenuDelegate extends WatchUi.MenuInputDelegate {
+    var probe;
+
+    function initialize(p) {
+        MenuInputDelegate.initialize();
+        probe = p;
+    }
+
+    function onMenuItem(item) {
+        if (item == :resume) {
+            probe.resume();
+        } else if (item == :save) {
+            probe.saveAndExit();
+        } else if (item == :discard) {
+            probe.discardAndExit();
+        }
     }
 }
 
@@ -298,79 +446,89 @@ class ProbeView extends WatchUi.View {
     function onUpdate(dc) {
         if (probe.page == 0) {
             drawMain(dc);
+        } else if (probe.page == 1) {
+            drawPage2(dc);
         } else {
             drawDiag(dc);
         }
+        if (probe.session != null && !probe.session.isRecording()) {
+            drawStopped(dc);
+        }
+        if (probe.bannerText != null) {
+            drawBanner(dc);
+        }
     }
 
-    // Garmin-style activity page: white background, black lines, small
-    // label above a large number, like the native data screens.
+    // Stopped timer: red strip at the top, like the native paused state.
+    function drawStopped(dc) {
+        var w = dc.getWidth();
+        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_RED);
+        dc.fillRectangle(0, 0, w, 21);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, -1, Graphics.FONT_XTINY, "PARADO", Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // Full-width colored alert across the middle, like native Garmin alerts.
+    function drawBanner(dc) {
+        var w = dc.getWidth();
+        var p = probe;
+        var top = 48;
+        var bh = 84;
+        dc.setColor(p.bannerColor, p.bannerColor);
+        dc.fillRectangle(0, top, w, bh);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        if (p.bannerSub == null) {
+            dc.drawText(w / 2, top + bh / 2, Graphics.FONT_LARGE, p.bannerText, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        } else {
+            dc.drawText(w / 2, top + bh / 2 - 16, Graphics.FONT_LARGE, p.bannerText, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(w / 2, top + bh / 2 + 22, Graphics.FONT_MEDIUM, p.bannerSub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    // Native FR235 4-field layout: one field on top, two in the middle,
+    // one at the bottom, black lines between them, label above the number.
     function drawMain(dc) {
         var w = dc.getWidth();
-        var hgt = dc.getHeight();
         var p = probe;
+        clearWithState(dc);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(0, 62, w, 62);
+        dc.drawLine(0, 122, w, 122);
+        dc.drawLine(w / 2, 62, w / 2, 122);
+        drawField(dc, w / 2, -4, 1, "CH SÉRIE " + p.series, p.seriesLaps.toString(), true);
+        drawField(dc, w / 4, 57, 69, "CH TOTAL", p.laps.toString(), false);
+        drawField(dc, 3 * w / 4, 57, 69, "METROS", (p.laps * 2 * POOL_M).toString(), false);
+        var c = System.getClockTime();
+        drawField(dc, w / 2, 116, 126, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d"), false);
+    }
+
+    // Native 2-field layout: heart rate and activity timer.
+    function drawPage2(dc) {
+        var w = dc.getWidth();
+        var p = probe;
+        clearWithState(dc);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawLine(0, 90, w, 90);
+        drawField(dc, w / 2, 12, 21, "FREQ. CARDÍACA", p.lastHr == null ? "--" : p.lastHr.toString(), true);
+        drawField(dc, w / 2, 88, 99, "TEMPO", p.formatTime(p.timerMs()), true);
+    }
+
+    // White background; while paused a red strip on top says so, as on native screens.
+    function clearWithState(dc) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
         dc.clear();
+    }
 
-        // Top strip: time of day, or the state when not recording.
-        var c = System.getClockTime();
-        var top = c.hour.format("%02d") + ":" + c.min.format("%02d");
-        var topColor = Graphics.COLOR_BLACK;
-        if (p.session == null) {
-            top = "START p/ iniciar";
-            topColor = Graphics.COLOR_DK_GRAY;
-        } else if (!p.session.isRecording()) {
-            top = "PAUSADO";
-            topColor = Graphics.COLOR_RED;
-        }
-        dc.setColor(topColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, 2, Graphics.FONT_XTINY, top, Graphics.TEXT_JUSTIFY_CENTER);
-
-        // Field 1: chegadas da série atual, o maior número.
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, 22, Graphics.FONT_XTINY, "SÉRIE " + p.series + " · CH", Graphics.TEXT_JUSTIFY_CENTER);
+    // Label and number drawn top-justified at labelY / numY. Ink sits below
+    // the y given (measured on the fr235 simulator): XTINY +10..+20,
+    // NUMBER_MEDIUM +17..+42, NUMBER_HOT +21..+52.
+    function drawField(dc, x, labelY, numY, label, value, big) {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, 60, Graphics.FONT_NUMBER_HOT, p.seriesLaps.toString(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-
-        // Lines between fields.
-        dc.setPenWidth(2);
-        dc.drawLine(0, 92, w, 92);
-        dc.drawLine(0, 138, w, 138);
-        dc.drawLine(w / 2, 92, w / 2, hgt);
-
-        // Fields 2 and 3: CH total | metros.
-        drawField(dc, w / 4, 94, "CH TOTAL", p.laps.toString(), Graphics.FONT_NUMBER_MEDIUM);
-        drawField(dc, 3 * w / 4, 94, "METROS", (p.laps * 2 * POOL_M).toString(), Graphics.FONT_NUMBER_MEDIUM);
-
-        // Fields 4 and 5: tempo | FC.
-        drawField(dc, w / 2 - 44, 140, "TEMPO", formatTime(timerMs()), Graphics.FONT_NUMBER_MILD);
-        drawField(dc, w / 2 + 40, 140, "FC", p.lastHr == null ? "--" : p.lastHr.toString(), Graphics.FONT_NUMBER_MILD);
-    }
-
-    function drawField(dc, x, y, label, value, font) {
-        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + dc.getFontHeight(Graphics.FONT_XTINY) - 2, font, value, Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
-    function timerMs() {
-        var info = Activity.getActivityInfo();
-        if (info == null || info.timerTime == null) {
-            return 0;
-        }
-        return info.timerTime;
-    }
-
-    function formatTime(ms) {
-        var s = ms / 1000;
-        var h = s / 3600;
-        var m = (s % 3600) / 60;
-        s = s % 60;
-        if (h > 0) {
-            return h + ":" + m.format("%02d") + ":" + s.format("%02d");
-        }
-        return m.format("%02d") + ":" + s.format("%02d");
+        dc.drawText(x, labelY, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_CENTER);
+        var nf = big ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_NUMBER_MEDIUM;
+        dc.drawText(x, numY, nf, value, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Page 2: raw probe numbers for Phase 0.

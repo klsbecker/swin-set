@@ -1,0 +1,50 @@
+20:44:57 t=26762 start fw-mem free=51597 total=65536
+20:44:57 t=26827 fonts xtiny=19 mild=29 medium=47 hot=59 large=32
+20:44:59 t=28305 sensor n=1 accel=[-218, -671, -703] nulls=0 hr=null gapMax=0
+20:45:04 t=33533 onKey key=4
+20:45:06 t=34908 fields ok
+20:45:06 t=35032 session started
+20:45:11 t=40886 sensor n=11 accel=[-140, -671, -718] nulls=0 hr=86 gapMax=4108
+20:45:18 t=46969 new series 2
+20:45:21 t=50900 sensor n=21 accel=[46, -671, -859] nulls=0 hr=107 gapMax=4108
+20:45:22 t=50947 new series 3
+20:45:24 t=53274 new series 4
+20:45:28 t=57496 series reset 4 total 0
+20:45:30 t=59038 laps written alertMs=15 addLapMs=4
+20:45:32 t=61899 sensor n=31 accel=[-187, -531, -1140] nulls=0 hr=115 gapMax=4108
+20:45:34 t=63267 series reset 4 total 0
+20:45:34 t=63526 laps written alertMs=14 addLapMs=3
+20:45:40 t=68949 series reset 4 total 0
+20:45:40 t=69128 laps written alertMs=14 addLapMs=4
+20:45:43 t=72889 sensor n=41 accel=[-125, -390, -921] nulls=0 hr=113 gapMax=4108
+20:45:46 t=75751 onBack
+20:45:48 t=76990 lap 1 series 4 CH 1 ms 76959 handlerMs 29
+20:45:48 t=77120 laps written alertMs=13 addLapMs=8
+20:45:49 t=78679 new series 5
+20:45:54 t=83886 sensor n=51 accel=[640, 62, -781] nulls=0 hr=116 gapMax=4108
+20:46:04 t=93900 sensor n=61 accel=[-546, -750, -1328] nulls=0 hr=116 gapMax=4108
+20:46:05 t=94551 onBack
+20:46:06 t=95835 lap 2 series 5 CH 1 ms 18846 handlerMs 30
+20:46:07 t=95969 laps written alertMs=13 addLapMs=6
+20:46:08 t=97213 onBack
+20:46:08 t=97267 lap 3 series 5 CH 2 ms 1431 handlerMs 30
+20:46:09 t=98559 laps written alertMs=14 addLapMs=6
+20:46:12 t=100973 series reset 5 total 1
+20:46:12 t=101851 laps written alertMs=15 addLapMs=3
+20:46:13 t=102900 new series 6
+20:46:17 t=106901 sensor n=71 accel=[390, -31, -1000] nulls=0 hr=115 gapMax=4108
+20:46:28 t=116917 sensor n=81 accel=[-93, 359, -906] nulls=0 hr=116 gapMax=4108
+20:46:33 t=122391 onBack
+20:46:34 t=123035 lap 2 series 6 CH 1 ms 25762 handlerMs 30
+20:46:34 t=123789 laps written alertMs=13 addLapMs=7
+20:46:35 t=124754 new series 7
+20:46:37 t=126902 sensor n=91 accel=[-78, 140, -984] nulls=0 hr=127 gapMax=4108
+20:46:38 t=127742 series reset 7 total 2
+20:46:39 t=128711 laps written alertMs=16 addLapMs=5
+20:46:44 t=133449 onKey key=4
+20:46:45 t=134087 laps written alertMs=0 addLapMs=3
+20:46:45 t=134742 session paused
+20:46:48 t=137862 sensor n=101 accel=[93, 15, -1015] nulls=0 hr=129 gapMax=4108
+20:46:54 t=143351 laps written alertMs=0 addLapMs=3
+20:46:55 t=144012 session saved ok=true laps=2
+20:46:55 t=144658 exit free=49213

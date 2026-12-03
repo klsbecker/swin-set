@@ -21,6 +21,8 @@ const POOL_M = 25;
 // ActivityRecording.* names are deprecated, so the raw FIT numbers are used.
 const FIT_SPORT_SWIMMING = 5;
 const FIT_SUB_SPORT_LAP_SWIMMING = 17;
+const FIT_SPORT_GENERIC = 0;
+const FIT_SUB_SPORT_GENERIC = 0;
 
 class ProbeApp extends Application.AppBase {
     var probe;
@@ -77,6 +79,8 @@ class Probe {
     var pendingLaps = 0;
     var pendingAlert = false;
     var elapsedMs = 0;
+    // Phase 0 plan B: lap swimming produced no session message on the 235.
+    var genericMode = false;
     var runningSince = null;
     var menuTimer;
     var holdFired = false;
@@ -93,7 +97,7 @@ class Probe {
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
         Sensor.enableSensorEvents(method(:onSensor));
         timer = new Timer.Timer();
-        timer.start(method(:onTick), 250, true);
+        timer.start(method(:onTick), 1000, true);
         lapTimer = new Timer.Timer();
         menuTimer = new Timer.Timer();
     }
@@ -211,12 +215,13 @@ class Probe {
         if (session == null) {
             try {
                 session = ActivityRecording.createSession({
-                    :name => "Prova natacao",
-                    :sport => FIT_SPORT_SWIMMING as Activity.Sport,
-                    :subSport => FIT_SUB_SPORT_LAP_SWIMMING as Activity.SubSport
+                    :name => genericMode ? "Prova generico" : "Prova natacao",
+                    :sport => (genericMode ? FIT_SPORT_GENERIC : FIT_SPORT_SWIMMING) as Activity.Sport,
+                    :subSport => (genericMode ? FIT_SUB_SPORT_GENERIC : FIT_SUB_SPORT_LAP_SWIMMING) as Activity.SubSport
                 });
                 createFields();
                 session.start();
+                log("mode " + (genericMode ? "generic" : "swim"));
                 runningSince = System.getTimer();
                 lastLapTimerMs = 0;
                 alert(Attention has :TONE_START ? Attention.TONE_START : 0);
@@ -438,6 +443,9 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
     function onMenu() {
         if (probe.isRecording()) {
             probe.newSeries();
+        } else if (probe.session == null) {
+            probe.genericMode = !probe.genericMode;
+            probe.showBanner(probe.genericMode ? "GENÉRICO" : "NATAÇÃO", null, Graphics.COLOR_DK_BLUE, 1500);
         }
         return true;
     }
@@ -472,6 +480,15 @@ class ProbeView extends WatchUi.View {
     }
 
     function onUpdate(dc) {
+        var t0 = System.getTimer();
+        draw(dc);
+        var ms = System.getTimer() - t0;
+        if (ms > 100) {
+            probe.log("slow draw " + ms + " ms page " + probe.page + " banner " + (probe.bannerText != null));
+        }
+    }
+
+    function draw(dc) {
         if (probe.page == 0) {
             drawMain(dc);
         } else if (probe.page == 1) {
@@ -493,7 +510,11 @@ class ProbeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_RED);
         dc.fillRectangle(0, 0, w, 21);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, -1, Graphics.FONT_XTINY, "PARADO", Graphics.TEXT_JUSTIFY_CENTER);
+        var t = "PARADO";
+        if (probe.session == null) {
+            t = probe.genericMode ? "PARADO · GENÉRICO" : "PARADO · NATAÇÃO";
+        }
+        dc.drawText(w / 2, -1, Graphics.FONT_XTINY, t, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Full-width colored alert across the middle, like native Garmin alerts.

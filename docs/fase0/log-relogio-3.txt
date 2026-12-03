@@ -1,0 +1,71 @@
+20:35:29 t=8150435 start fw-mem free=52518 total=65536
+20:35:30 t=8151822 sensor n=1 accel=[-187, 46, -984] nulls=0 hr=null gapMax=0
+20:35:35 t=8156650 onKey key=4
+20:35:35 t=8156903 fields ok
+20:35:37 t=8158412 session started
+20:35:42 t=8163080 sensor n=11 accel=[-156, 31, -1000] nulls=0 hr=null gapMax=2645
+20:35:52 t=8173078 sensor n=21 accel=[-156, 62, -1031] nulls=0 hr=null gapMax=2645
+20:36:02 t=8183086 sensor n=31 accel=[-140, 46, -1000] nulls=0 hr=85 gapMax=2645
+20:36:07 t=8188635 onBack
+20:36:08 t=8189364 lap 1 series 1 CH 1 ms 8189321
+20:36:09 t=8190030 laps written
+20:36:11 t=8191923 new series 2
+20:36:12 t=8193087 sensor n=41 accel=[-187, -31, -1000] nulls=0 hr=85 gapMax=2645
+20:36:16 t=8197395 onBack
+20:36:17 t=8198077 lap 2 series 2 CH 1 ms 8714
+20:36:17 t=8198768 laps written
+20:36:21 t=8201922 onBack
+20:36:21 t=8202619 lap 3 series 2 CH 2 ms 4544
+20:36:22 t=8203295 laps written
+20:36:23 t=8204114 sensor n=51 accel=[62, 46, -1000] nulls=0 hr=88 gapMax=2848
+20:36:23 t=8204831 onBack
+20:36:24 t=8205513 lap 4 series 2 CH 3 ms 2893
+20:36:25 t=8206190 onBack
+20:36:26 t=8206933 lap 5 series 2 CH 4 ms 1416
+20:36:26 t=8207607 onBack
+20:36:27 t=8208294 lap 6 series 2 CH 5 ms 1366
+20:36:28 t=8208970 onBack
+20:36:28 t=8209662 lap 7 series 2 CH 6 ms 1367
+20:36:29 t=8210337 laps written
+20:36:38 t=8219090 sensor n=61 accel=[93, -78, -1078] nulls=0 hr=85 gapMax=6896
+20:36:48 t=8229169 sensor n=71 accel=[-62, -921, -437] nulls=0 hr=87 gapMax=6896
+20:36:58 t=8239168 sensor n=81 accel=[62, 0, -1078] nulls=0 hr=85 gapMax=6896
+20:37:08 t=8249168 sensor n=91 accel=[-1109, -187, 703] nulls=0 hr=96 gapMax=6896
+20:37:18 t=8259168 sensor n=101 accel=[-875, -734, 515] nulls=0 hr=104 gapMax=6896
+20:37:28 t=8269167 sensor n=111 accel=[46, -578, -890] nulls=0 hr=101 gapMax=6896
+20:37:38 t=8279167 sensor n=121 accel=[-15, -500, -937] nulls=0 hr=104 gapMax=6896
+20:37:47 t=8287917 new series 3
+20:37:48 t=8289179 sensor n=131 accel=[46, -718, -671] nulls=0 hr=103 gapMax=6896
+20:37:53 t=8293946 onBack
+20:37:53 t=8294646 lap 8 series 3 CH 1 ms 84985
+20:37:54 t=8295321 laps written
+20:37:56 t=8297801 onBack
+20:37:57 t=8298468 lap 9 series 3 CH 2 ms 3819
+20:37:58 t=8299196 laps written
+20:38:00 t=8301163 sensor n=141 accel=[421, -812, -750] nulls=0 hr=100 gapMax=6896
+20:38:03 t=8304896 onBack
+20:38:04 t=8305586 lap 10 series 3 CH 3 ms 7120
+20:38:05 t=8306315 onBack
+20:38:06 t=8306998 lap 11 series 3 CH 4 ms 1409
+20:38:06 t=8307681 onBack
+20:38:07 t=8308345 lap 12 series 3 CH 5 ms 1352
+20:38:08 t=8309038 laps written
+20:38:13 t=8314170 sensor n=151 accel=[-203, -703, -859] nulls=0 hr=96 gapMax=6896
+20:38:15 t=8316667 new series 4
+20:38:20 t=8321659 onBack
+20:38:21 t=8322343 lap 13 series 4 CH 1 ms 13994
+20:38:22 t=8323020 onBack
+20:38:22 t=8323714 lap 14 series 4 CH 2 ms 1370
+20:38:23 t=8324383 onBack
+20:38:24 t=8325072 lap 15 series 4 CH 3 ms 1362
+20:38:24 t=8325738 onBack
+20:38:25 t=8326427 lap 16 series 4 CH 4 ms 1349
+20:38:26 t=8327109 laps written
+20:38:28 t=8329167 sensor n=161 accel=[250, -609, -671] nulls=0 hr=93 gapMax=6896
+20:38:38 t=8339205 sensor n=171 accel=[-93, -625, -765] nulls=0 hr=92 gapMax=6896
+20:38:48 t=8349157 sensor n=181 accel=[-31, -687, -718] nulls=0 hr=91 gapMax=6896
+20:38:58 t=8359168 sensor n=191 accel=[31, -625, -781] nulls=0 hr=91 gapMax=6896
+20:38:59 t=8360306 onKey key=4
+20:39:00 t=8360944 laps written
+20:39:00 t=8361619 session paused
+20:39:07 t=8368730 session discarded

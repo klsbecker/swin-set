@@ -75,6 +75,7 @@ class Probe {
     var timer;
     var lapTimer;
     var pendingLaps = 0;
+    var pendingAlert = false;
     var menuTimer;
     var holdFired = false;
     var page = 0;
@@ -294,6 +295,7 @@ class Probe {
         if (session == null || !session.isRecording()) {
             return;
         }
+        var t0 = System.getTimer();
         laps += 1;
         seriesLaps += 1;
         if (fieldLapDist != null) { fieldLapDist.setData(2 * POOL_M); }
@@ -308,17 +310,36 @@ class Probe {
         var now = timerMs();
         var lapMs = now - lastLapTimerMs;
         lastLapTimerMs = now;
-        alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
+        pendingAlert = true;
         showBanner("CH " + seriesLaps + "  " + formatTime(lapMs), null, Graphics.COLOR_BLACK, 1000);
-        log("lap " + laps + " series " + series + " CH " + seriesLaps + " ms " + lapMs);
+        log("lap " + laps + " series " + series + " CH " + seriesLaps + " ms " + lapMs + " handlerMs " + (System.getTimer() - t0));
     }
 
     function writeLaps() as Void {
+        var t0 = System.getTimer();
+        if (pendingAlert) {
+            pendingAlert = false;
+            alert(Attention has :TONE_LAP ? Attention.TONE_LAP : 0);
+        }
+        var t1 = System.getTimer();
         while (pendingLaps > 0 && session != null) {
             session.addLap();
             pendingLaps -= 1;
         }
-        log("laps written");
+        log("laps written alertMs=" + (t1 - t0) + " addLapMs=" + (System.getTimer() - t1));
+    }
+
+    function resetSeries() {
+        laps -= seriesLaps;
+        seriesLaps = 0;
+        if (fieldTotal != null) { fieldTotal.setData(laps); }
+        if (series == 1 && fieldS1 != null) { fieldS1.setData(0); }
+        if (series == 2 && fieldS2 != null) { fieldS2.setData(0); }
+        showBanner("SÉRIE " + series + " ZERADA", null, Graphics.COLOR_ORANGE, 1200);
+        pendingAlert = true;
+        lapTimer.stop();
+        lapTimer.start(method(:writeLaps), 50, false);
+        log("series reset " + series + " total " + laps);
     }
 
     function newSeries() {
@@ -363,14 +384,16 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         probe = p;
     }
 
+    // Only Back is consumed here so the other keys keep their behaviors
+    // (hold Up = onMenu). The 235 itself never sends these events.
     function onKeyPressed(evt) {
         probe.keyPressed(evt.getKey());
-        return true;
+        return evt.getKey() == WatchUi.KEY_ESC;
     }
 
     function onKeyReleased(evt) {
         probe.keyReleased(evt.getKey());
-        return true;
+        return evt.getKey() == WatchUi.KEY_ESC;
     }
 
     function onKey(evt) {
@@ -420,9 +443,10 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // Hold Up: zero the current series (its chegadas leave the total too).
     function onMenu() {
         if (probe.isRecording()) {
-            probe.pause();
+            probe.resetSeries();
         }
         return true;
     }
@@ -509,10 +533,10 @@ class ProbeView extends WatchUi.View {
         dc.drawLine(0, 122, w, 122);
         dc.drawLine(w / 2, 62, w / 2, 122);
         drawField(dc, w / 2, -4, 1, "CH SÉRIE " + p.series, p.seriesLaps.toString(), true);
-        drawField(dc, w / 4, 57, 69, "CH TOTAL", p.laps.toString(), false);
-        drawField(dc, 3 * w / 4, 57, 69, "METROS", (p.laps * 2 * POOL_M).toString(), false);
+        drawField(dc, w / 4, 61, 69, "CH TOTAL", p.laps.toString(), false);
+        drawField(dc, 3 * w / 4, 61, 69, "METROS", (p.laps * 2 * POOL_M).toString(), false);
         var c = System.getClockTime();
-        drawField(dc, w / 2, 116, 126, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
+        drawField(dc, w / 2, 120, 126, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
     }
 
     // Native 2-field layout: heart rate and activity timer.
@@ -524,7 +548,7 @@ class ProbeView extends WatchUi.View {
         dc.setPenWidth(2);
         dc.drawLine(0, 90, w, 90);
         drawField(dc, w / 2, 12, 21, "FREQ. CARDÍACA", p.lastHr == null ? "--" : p.lastHr.toString(), true);
-        drawField(dc, w / 2, 88, 99, "TEMPO", p.formatTime(p.timerMs()), true);
+        drawField(dc, w / 2, 92, 99, "TEMPO", p.formatTime(p.timerMs()), true);
     }
 
     // White background; while paused a red strip on top says so, as on native screens.

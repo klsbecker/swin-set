@@ -473,6 +473,7 @@ class PauseMenuDelegate extends WatchUi.MenuInputDelegate {
 
 class ProbeView extends WatchUi.View {
     var probe;
+    var fontsLogged = false;
 
     function initialize(p) {
         View.initialize();
@@ -524,6 +525,12 @@ class ProbeView extends WatchUi.View {
     // Native FR235 4-field layout: one field on top, two in the middle,
     // one at the bottom, black lines between them, label above the number.
     function drawMain(dc) {
+        if (!fontsLogged) {
+            fontsLogged = true;
+            probe.log("fonts xtiny=" + dc.getFontHeight(Graphics.FONT_XTINY) + " mild=" + dc.getFontHeight(Graphics.FONT_NUMBER_MILD)
+                + " medium=" + dc.getFontHeight(Graphics.FONT_NUMBER_MEDIUM) + " hot=" + dc.getFontHeight(Graphics.FONT_NUMBER_HOT)
+                + " large=" + dc.getFontHeight(Graphics.FONT_LARGE));
+        }
         var w = dc.getWidth();
         var p = probe;
         clearWithState(dc);
@@ -532,11 +539,11 @@ class ProbeView extends WatchUi.View {
         dc.drawLine(0, 62, w, 62);
         dc.drawLine(0, 122, w, 122);
         dc.drawLine(w / 2, 62, w / 2, 122);
-        drawField(dc, w / 2, -4, 1, "CH SÉRIE " + p.series, p.seriesLaps.toString(), true);
-        drawField(dc, w / 4, 61, 69, "CH TOTAL", p.laps.toString(), false);
-        drawField(dc, 3 * w / 4, 61, 69, "METROS", (p.laps * 2 * POOL_M).toString(), false);
+        drawField(dc, w / 2, 0, 8, "CH SÉRIE " + p.series, p.seriesLaps.toString(), true);
+        drawField(dc, w / 4, 61, 75, "CH TOTAL", p.laps.toString(), false);
+        drawField(dc, 3 * w / 4, 61, 75, "METROS", (p.laps * 2 * POOL_M).toString(), false);
         var c = System.getClockTime();
-        drawField(dc, w / 2, 120, 126, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
+        drawField(dc, w / 2, 120, 132, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
     }
 
     // Native 2-field layout: heart rate and activity timer.
@@ -547,8 +554,8 @@ class ProbeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawLine(0, 90, w, 90);
-        drawField(dc, w / 2, 12, 21, "FREQ. CARDÍACA", p.lastHr == null ? "--" : p.lastHr.toString(), true);
-        drawField(dc, w / 2, 92, 99, "TEMPO", p.formatTime(p.timerMs()), true);
+        drawField(dc, w / 2, 12, 27, "FREQ. CARDÍACA", p.lastHr == null ? "--" : p.lastHr.toString(), true);
+        drawField(dc, w / 2, 92, 105, "TEMPO", p.formatTime(p.timerMs()), true);
     }
 
     // White background; while paused a red strip on top says so, as on native screens.

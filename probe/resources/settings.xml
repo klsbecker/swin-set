@@ -5,7 +5,11 @@
                 <listEntry value="0">@Strings.Pool25m</listEntry>
                 <listEntry value="1">@Strings.Pool50m</listEntry>
                 <listEntry value="2">@Strings.Pool25yd</listEntry>
+                <listEntry value="3">@Strings.PoolOther</listEntry>
             </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.customLength" title="@Strings.CustomTitle">
+            <settingConfig type="numeric" min="1" max="99"/>
         </setting>
     </settings>
 </resources>

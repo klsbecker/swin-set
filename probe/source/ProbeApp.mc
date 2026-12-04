@@ -64,11 +64,12 @@ class Probe {
     var pendingAlert = false;
     var elapsedMs = 0;
     var runningSince = null;
-    // Pool length index: 0 = 25 m, 1 = 50 m, 2 = 25 yd.
+    // Pool length index: 0 = 25 m, 1 = 50 m, 2 = 25 yd, 3 = custom meters.
     var poolIdx = 0;
     var lapUnits = 50;      // one lap (2 lengths) in the displayed unit
     var lapMeters = 50.0;   // one lap in meters, for the FIT fields
     var yards = false;
+    var customLen = 25;
     var page = 0;
     var vibe = null;
     var bannerText = null;
@@ -78,7 +79,7 @@ class Probe {
     var lastLapTimerMs = 0;
     var sSetWord; var sLapsWord; var setFirst; var sTotalLaps; var sMeters; var sTime; var sHeartRate; var sTimer;
     var sGo; var sStop; var sStopped; var sPressStart; var sLap; var sSet;
-    var sYards; var sPoolTitle; var sPool25m; var sPool50m; var sPool25yd;
+    var sYards; var sPoolTitle; var sPool25m; var sPool50m; var sPool25yd; var sPoolOther; var sConfirm;
     var sMenuStopped; var sResume; var sSave; var sDiscard;
 
     function loadStrings() {
@@ -102,6 +103,8 @@ class Probe {
         sPool25m = WatchUi.loadResource(Rez.Strings.Pool25m);
         sPool50m = WatchUi.loadResource(Rez.Strings.Pool50m);
         sPool25yd = WatchUi.loadResource(Rez.Strings.Pool25yd);
+        sPoolOther = WatchUi.loadResource(Rez.Strings.PoolOther);
+        sConfirm = WatchUi.loadResource(Rez.Strings.ConfirmSave);
         sMenuStopped = WatchUi.loadResource(Rez.Strings.MenuStopped);
         sResume = WatchUi.loadResource(Rez.Strings.Resume);
         sSave = WatchUi.loadResource(Rez.Strings.Save);
@@ -120,18 +123,29 @@ class Probe {
             return;
         }
         var v = app().getProperty("poolLength");
-        if (!(v instanceof Lang.Number) || v < 0 || v > 2) {
+        if (!(v instanceof Lang.Number) || v < 0 || v > 3) {
             v = 0;
         }
+        var c = app().getProperty("customLength");
+        if (!(c instanceof Lang.Number) || c < 1 || c > 99) {
+            c = 25;
+        }
+        customLen = c;
         poolIdx = v;
         yards = (v == 2);
-        lapUnits = (v == 1) ? 100 : 50;
-        lapMeters = (v == 1) ? 100.0 : ((v == 2) ? 45.72 : 50.0);
+        if (v == 3) {
+            lapUnits = 2 * c;
+            lapMeters = 2.0 * c;
+        } else {
+            lapUnits = (v == 1) ? 100 : 50;
+            lapMeters = (v == 1) ? 100.0 : ((v == 2) ? 45.72 : 50.0);
+        }
     }
 
     function poolLabel() {
         if (poolIdx == 1) { return sPool50m; }
         if (poolIdx == 2) { return sPool25yd; }
+        if (poolIdx == 3) { return customLen + " m"; }
         return sPool25m;
     }
 
@@ -141,12 +155,23 @@ class Probe {
         WatchUi.requestUpdate();
     }
 
+    function showEditor() as Void {
+        var ed = new CustomEditor(self);
+        WatchUi.pushView(ed, new CustomDelegate(ed), WatchUi.SLIDE_UP);
+    }
+
+    function saveCustom(len) {
+        app().setProperty("customLength", len);
+        setPool(3);
+    }
+
     function showPoolMenu() {
         var menu = new WatchUi.Menu();
         menu.setTitle(sPoolTitle);
         menu.addItem(sPool25m, :pool25m);
         menu.addItem(sPool50m, :pool50m);
         menu.addItem(sPool25yd, :pool25yd);
+        menu.addItem(poolIdx == 3 ? sPoolOther + " (" + customLen + " m)" : sPoolOther, :poolOther);
         WatchUi.pushView(menu, new PoolMenuDelegate(self), WatchUi.SLIDE_UP);
     }
 
@@ -447,7 +472,122 @@ class PoolMenuDelegate extends WatchUi.MenuInputDelegate {
             probe.setPool(1);
         } else if (item == :pool25yd) {
             probe.setPool(2);
+        } else if (item == :poolOther) {
+            // Deferred so the menu has popped itself before the editor is pushed.
+            probe.menuTimer.start(probe.method(:showEditor), 50, false);
         }
+    }
+}
+
+// Two-digit custom pool length editor. step 0/1 = digit, 2 = confirm.
+class CustomEditor extends WatchUi.View {
+    var probe;
+    var step = 0;
+    var d0;
+    var d1;
+
+    function initialize(p) {
+        View.initialize();
+        probe = p;
+        d0 = p.customLen / 10;
+        d1 = p.customLen % 10;
+    }
+
+    function value() {
+        return d0 * 10 + d1;
+    }
+
+    function change(dir) {
+        if (step == 0) {
+            d0 = (d0 + dir + 10) % 10;
+        } else if (step == 1) {
+            d1 = (d1 + dir + 10) % 10;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function next() {
+        if (step < 2) {
+            step += 1;
+        } else if (value() > 0) {
+            probe.saveCustom(value());
+            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            return;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function back() {
+        if (step == 0) {
+            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            return;
+        }
+        step -= 1;
+        WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc) {
+        var w = dc.getWidth();
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
+        dc.clear();
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, 4, Graphics.FONT_SMALL, probe.sPoolTitle, Graphics.TEXT_JUSTIFY_CENTER);
+        var f = Graphics.FONT_NUMBER_HOT;
+        var dw = dc.getTextWidthInPixels("0", f) + 12;
+        var fh = dc.getFontHeight(f);
+        var top = 38;
+        var x0 = w / 2 - dw - 6;
+        var x1 = w / 2 + 6;
+        for (var i = 0; i < 2; i += 1) {
+            var x = (i == 0) ? x0 : x1;
+            var d = (i == 0) ? d0 : d1;
+            var on = (step == i);
+            if (on) {
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+                dc.fillRectangle(x, top, dw, fh);
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            } else {
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            }
+            dc.drawText(x + dw / 2, top, f, d.toString(), Graphics.TEXT_JUSTIFY_CENTER);
+        }
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x1 + dw + 4, top + fh - 34, Graphics.FONT_MEDIUM, "m", Graphics.TEXT_JUSTIFY_LEFT);
+        if (step == 2 && value() > 0) {
+            dc.drawText(w / 2, top + fh + 8, Graphics.FONT_SMALL, probe.sConfirm, Graphics.TEXT_JUSTIFY_CENTER);
+        }
+    }
+}
+
+class CustomDelegate extends WatchUi.BehaviorDelegate {
+    var ed;
+
+    function initialize(e) {
+        BehaviorDelegate.initialize();
+        ed = e;
+    }
+
+    function onKey(evt) {
+        if (evt.getKey() == WatchUi.KEY_ENTER) {
+            ed.next();
+            return true;
+        }
+        return BehaviorDelegate.onKey(evt);
+    }
+
+    function onBack() {
+        ed.back();
+        return true;
+    }
+
+    function onPreviousPage() {
+        ed.change(1);
+        return true;
+    }
+
+    function onNextPage() {
+        ed.change(-1);
+        return true;
     }
 }
 

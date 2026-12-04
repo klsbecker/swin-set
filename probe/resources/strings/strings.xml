@@ -19,6 +19,9 @@
     <string id="Pool25m">25 m</string>
     <string id="Pool50m">50 m</string>
     <string id="Pool25yd">25 yd</string>
+    <string id="PoolOther">Other</string>
+    <string id="ConfirmSave">Start to save</string>
+    <string id="CustomTitle">Custom length (m)</string>
     <string id="MenuStopped">Stopped</string>
     <string id="Resume">Resume</string>
     <string id="Save">Save</string>

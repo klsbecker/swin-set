@@ -356,7 +356,6 @@ class Probe {
         }
         laps += 1;
         seriesLaps += 1;
-        if (fieldLapDist != null) { fieldLapDist.setData((lapMeters + 0.5).toNumber()); }
         if (fieldTotal != null) { fieldTotal.setData(laps); }
         if (fieldSessDist != null) { fieldSessDist.setData((laps * lapMeters + 0.5).toNumber()); }
         if (series == 1 && fieldS1 != null) { fieldS1.setData(seriesLaps); }
@@ -378,9 +377,13 @@ class Probe {
             alert();
         }
         while (pendingLaps > 0 && session != null) {
+            // The lap field is read when addLap closes the lap; reset it after so
+            // the interval left open at Stop (rest after the last lap) has 0 m.
+            if (fieldLapDist != null) { fieldLapDist.setData((lapMeters + 0.5).toNumber()); }
             session.addLap();
             pendingLaps -= 1;
         }
+        if (fieldLapDist != null) { fieldLapDist.setData(0); }
     }
 
     function newSeries() {

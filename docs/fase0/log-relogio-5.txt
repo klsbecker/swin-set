@@ -1,0 +1,66 @@
+20:52:45 t=494114 start fw-mem free=51366 total=65536
+20:52:45 t=494786 fonts xtiny=19 mild=29 medium=47 hot=59 large=32
+20:52:47 t=496118 slow draw 1300 ms page 0 banner false
+20:52:47 t=496382 slow draw 101 ms page 0 banner false
+20:52:48 t=497798 sensor n=1 accel=[-15, -593, -812] nulls=0 hr=null gapMax=0
+20:52:49 t=498013 slow draw 182 ms page 0 banner false
+20:52:50 t=499464 slow draw 183 ms page 0 banner false
+20:52:58 t=507869 sensor n=11 accel=[-31, -546, -843] nulls=0 hr=null gapMax=1586
+20:53:00 t=509132 onKey key=4
+20:53:00 t=509307 fields ok
+20:53:01 t=510626 mode swim
+20:53:02 t=511374 session started
+20:53:12 t=521862 sensor n=21 accel=[-31, -343, -1031] nulls=0 hr=82 gapMax=5058
+20:53:14 t=523652 slow draw 106 ms page 2 banner false
+20:53:22 t=531659 onBack
+20:53:22 t=531713 lap 1 series 1 CH 1 ms 20338 handlerMs 28
+20:53:24 t=533073 laps written alertMs=13 addLapMs=10
+20:53:24 t=533860 sensor n=31 accel=[-109, -343, -953] nulls=0 hr=86 gapMax=5058
+20:53:26 t=535724 onBack
+20:53:26 t=535779 lap 2 series 1 CH 2 ms 4064 handlerMs 29
+20:53:28 t=537150 laps written alertMs=14 addLapMs=6
+20:53:30 t=538936 onBack
+20:53:31 t=540221 lap 3 series 1 CH 3 ms 4444 handlerMs 27
+20:53:32 t=540990 laps written alertMs=14 addLapMs=6
+20:53:34 t=542959 onBack
+20:53:34 t=543648 lap 4 series 1 CH 4 ms 3428 handlerMs 29
+20:53:35 t=544401 laps written alertMs=15 addLapMs=8
+20:53:37 t=546861 sensor n=41 accel=[46, -250, -984] nulls=0 hr=86 gapMax=5058
+20:53:39 t=548267 new series 2
+20:53:40 t=548968 slow draw 112 ms page 2 banner true
+20:53:45 t=554341 slow draw 103 ms page 2 banner false
+20:53:46 t=555122 slow draw 101 ms page 2 banner false
+20:53:50 t=558926 sensor n=51 accel=[31, -265, -968] nulls=0 hr=89 gapMax=5058
+20:53:50 t=559689 slow draw 107 ms page 2 banner false
+20:53:51 t=560463 slow draw 101 ms page 2 banner false
+20:53:52 t=561241 slow draw 102 ms page 2 banner false
+20:53:55 t=563909 new series 3
+20:53:55 t=564710 slow draw 113 ms page 2 banner true
+20:53:58 t=567504 slow draw 101 ms page 2 banner false
+20:53:59 t=568286 slow draw 103 ms page 2 banner false
+20:54:00 t=569021 sensor n=61 accel=[0, -187, -1171] nulls=0 hr=88 gapMax=5058
+20:54:09 t=578842 sensor n=71 accel=[-31, -15, -1078] nulls=0 hr=90 gapMax=5058
+20:54:19 t=588843 sensor n=81 accel=[-31, -31, -1000] nulls=0 hr=89 gapMax=5058
+20:54:22 t=591199 slow draw 102 ms page 2 banner false
+20:54:23 t=591964 slow draw 101 ms page 2 banner false
+20:54:29 t=598861 sensor n=91 accel=[-140, -203, -453] nulls=0 hr=null gapMax=5058
+20:54:31 t=600122 onBack
+20:54:31 t=600175 lap 5 series 3 CH 1 ms 56526 handlerMs 27
+20:54:32 t=601525 onBack
+20:54:33 t=602165 lap 6 series 3 CH 2 ms 1989 handlerMs 27
+20:54:33 t=602885 onBack
+20:54:34 t=603525 lap 7 series 3 CH 3 ms 1359 handlerMs 29
+20:54:35 t=604274 onBack
+20:54:35 t=604900 lap 8 series 3 CH 4 ms 1374 handlerMs 31
+20:54:36 t=605664 laps written alertMs=16 addLapMs=11
+20:54:39 t=608710 onKey key=4
+20:54:40 t=609355 laps written alertMs=1 addLapMs=3
+20:54:41 t=609986 session paused
+20:54:46 t=615825 sensor n=101 accel=[-15, -421, -937] nulls=0 hr=null gapMax=7375
+20:54:47 t=616858 session resumed
+20:54:49 t=618511 onKey key=4
+20:54:50 t=619130 laps written alertMs=0 addLapMs=5
+20:54:50 t=619778 session paused
+20:54:55 t=624862 laps written alertMs=0 addLapMs=3
+20:54:57 t=626109 session saved ok=true laps=8
+20:54:57 t=626135 exit free=48942

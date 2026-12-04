@@ -11,6 +11,7 @@ using Toybox.Timer;
 using Toybox.Lang;
 using Toybox.Activity;
 using Toybox.Attention;
+using Toybox.Sensor;
 
 const POOL_M = 25;
 const DEBUG = false;
@@ -67,6 +68,9 @@ class Probe {
     var lastLapTimerMs = 0;
 
     function start() {
+        // Turns the optical HR sensor on; Activity.Info.currentHeartRate reads it.
+        // No sensor callback: that cost time on every second.
+        Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
         timer = new Timer.Timer();
         timer.start(method(:onTick), 1000, true);
         lapTimer = new Timer.Timer();
@@ -426,6 +430,9 @@ class ProbeView extends WatchUi.View {
         dc.drawLine(0, 90, w, 90);
         var info = Activity.getActivityInfo();
         var hr = info != null ? info.currentHeartRate : null;
+        if (hr == null) {
+            hr = Sensor.getInfo().heartRate;
+        }
         drawField(dc, w / 2, 12, 27, "FREQ. CARDÍACA", hr == null ? "--" : hr.toString(), true);
         drawField(dc, w / 2, 92, 105, "TEMPO", p.formatTime(p.timerMs()), true);
     }

@@ -51,6 +51,7 @@ class Probe {
     var fieldS1 = null;
     var fieldS2 = null;
     var fieldLapDist = null;
+    var fieldSessDist = null;
     var timer;
     var lapTimer;
     var menuTimer;
@@ -58,7 +59,9 @@ class Probe {
     var pendingAlert = false;
     var elapsedMs = 0;
     var runningSince = null;
-    var genericMode = false;
+    // 0 natação (swimming/generic), 1 natação piscina (lap swimming: no
+    // session on the 235), 2 genérico. Default 0.
+    var mode = 0;
     var page = 0;
     var vibe = null;
     var bannerText = null;
@@ -141,9 +144,9 @@ class Probe {
         if (session == null) {
             try {
                 session = ActivityRecording.createSession({
-                    :name => genericMode ? "Prova generico" : "Prova natacao",
-                    :sport => (genericMode ? FIT_SPORT_GENERIC : FIT_SPORT_SWIMMING) as Activity.Sport,
-                    :subSport => (genericMode ? FIT_SUB_SPORT_GENERIC : FIT_SUB_SPORT_LAP_SWIMMING) as Activity.SubSport
+                    :name => "SwimSet",
+                    :sport => (mode == 2 ? FIT_SPORT_GENERIC : FIT_SPORT_SWIMMING) as Activity.Sport,
+                    :subSport => (mode == 1 ? FIT_SUB_SPORT_LAP_SWIMMING : FIT_SUB_SPORT_GENERIC) as Activity.SubSport
                 });
                 createFields();
                 session.start();
@@ -203,6 +206,12 @@ class Probe {
         System.exit();
     }
 
+    function modeName() {
+        if (mode == 1) { return "PISCINA"; }
+        if (mode == 2) { return "GENÉRICO"; }
+        return "NATAÇÃO";
+    }
+
     function createFields() {
         try {
             fieldTotal = session.createField("CH total", 0, FitContributor.DATA_TYPE_UINT16,
@@ -214,6 +223,9 @@ class Probe {
             // Lap distance in meters overriding native lap total_distance (field 9).
             fieldLapDist = session.createField("dist", 3, FitContributor.DATA_TYPE_UINT32,
                 { :mesgType => FitContributor.MESG_TYPE_LAP, :units => "m", :nativeNum => 9 });
+            fieldSessDist = session.createField("distancia", 4, FitContributor.DATA_TYPE_UINT32,
+                { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "m", :nativeNum => 9 });
+            fieldSessDist.setData(0);
             fieldTotal.setData(0);
             fieldS1.setData(0);
             fieldS2.setData(0);
@@ -231,6 +243,7 @@ class Probe {
         seriesLaps += 1;
         if (fieldLapDist != null) { fieldLapDist.setData(2 * POOL_M); }
         if (fieldTotal != null) { fieldTotal.setData(laps); }
+        if (fieldSessDist != null) { fieldSessDist.setData(laps * 2 * POOL_M); }
         if (series == 1 && fieldS1 != null) { fieldS1.setData(seriesLaps); }
         if (series == 2 && fieldS2 != null) { fieldS2.setData(seriesLaps); }
         // addLap can block up to 1.3 s on the 235: write it after the redraw.
@@ -323,8 +336,8 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         if (probe.isRecording()) {
             probe.newSeries();
         } else if (probe.session == null) {
-            probe.genericMode = !probe.genericMode;
-            probe.showBanner(probe.genericMode ? "GENÉRICO" : "NATAÇÃO", null, Graphics.COLOR_DK_BLUE, 1500);
+            probe.mode = (probe.mode + 1) % 3;
+            probe.showBanner(probe.modeName(), null, Graphics.COLOR_DK_BLUE, 1500);
         }
         return true;
     }
@@ -379,7 +392,7 @@ class ProbeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var t = "PARADO";
         if (probe.session == null) {
-            t = probe.genericMode ? "PARADO · GENÉRICO" : "PARADO · NATAÇÃO";
+            t = "PARADO · " + probe.modeName();
         }
         dc.drawText(w / 2, -1, Graphics.FONT_XTINY, t, Graphics.TEXT_JUSTIFY_CENTER);
     }

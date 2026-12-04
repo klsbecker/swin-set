@@ -1,4 +1,4 @@
 <resources>
     <bitmap id="LauncherIcon" filename="images/icon.png" />
-    <string id="AppName">Prova235</string>
+    <string id="AppName">SwimSet</string>
 </resources>

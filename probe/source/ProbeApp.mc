@@ -13,12 +13,9 @@ using Toybox.Activity;
 using Toybox.Attention;
 using Toybox.Sensor;
 
-const POOL_M = 25;
 const DEBUG = false;
 // FIT sport/sub_sport raw values (Activity.SPORT_* needs API 3.2).
 const FIT_SPORT_SWIMMING = 5;
-const FIT_SUB_SPORT_LAP_SWIMMING = 17;
-const FIT_SPORT_GENERIC = 0;
 const FIT_SUB_SPORT_GENERIC = 0;
 
 class ProbeApp extends Application.AppBase {
@@ -31,6 +28,13 @@ class ProbeApp extends Application.AppBase {
     function onStart(state) {
         probe = new Probe();
         probe.start();
+    }
+
+    function onSettingsChanged() as Void {
+        if (probe != null) {
+            probe.loadPool();
+            WatchUi.requestUpdate();
+        }
     }
 
     function onStop(state) {
@@ -60,9 +64,11 @@ class Probe {
     var pendingAlert = false;
     var elapsedMs = 0;
     var runningSince = null;
-    // 0 natação (swimming/generic), 1 natação piscina (lap swimming: no
-    // session on the 235), 2 genérico. Default 0.
-    var mode = 0;
+    // Pool length index: 0 = 25 m, 1 = 50 m, 2 = 25 yd.
+    var poolIdx = 0;
+    var lapUnits = 50;      // one lap (2 lengths) in the displayed unit
+    var lapMeters = 50.0;   // one lap in meters, for the FIT fields
+    var yards = false;
     var page = 0;
     var vibe = null;
     var bannerText = null;
@@ -72,7 +78,7 @@ class Probe {
     var lastLapTimerMs = 0;
     var sSetWord; var sLapsWord; var setFirst; var sTotalLaps; var sMeters; var sTime; var sHeartRate; var sTimer;
     var sGo; var sStop; var sStopped; var sPressStart; var sLap; var sSet;
-    var sModeSwim; var sModePool; var sModeGeneric;
+    var sYards; var sPoolTitle; var sPool25m; var sPool50m; var sPool25yd;
     var sMenuStopped; var sResume; var sSave; var sDiscard;
 
     function loadStrings() {
@@ -91,13 +97,57 @@ class Probe {
         sPressStart = WatchUi.loadResource(Rez.Strings.PressStart);
         sLap = WatchUi.loadResource(Rez.Strings.Lap);
         sSet = WatchUi.loadResource(Rez.Strings.Set);
-        sModeSwim = WatchUi.loadResource(Rez.Strings.ModeSwim);
-        sModePool = WatchUi.loadResource(Rez.Strings.ModePool);
-        sModeGeneric = WatchUi.loadResource(Rez.Strings.ModeGeneric);
+        sYards = WatchUi.loadResource(Rez.Strings.Yards);
+        sPoolTitle = WatchUi.loadResource(Rez.Strings.PoolTitle);
+        sPool25m = WatchUi.loadResource(Rez.Strings.Pool25m);
+        sPool50m = WatchUi.loadResource(Rez.Strings.Pool50m);
+        sPool25yd = WatchUi.loadResource(Rez.Strings.Pool25yd);
         sMenuStopped = WatchUi.loadResource(Rez.Strings.MenuStopped);
         sResume = WatchUi.loadResource(Rez.Strings.Resume);
         sSave = WatchUi.loadResource(Rez.Strings.Save);
         sDiscard = WatchUi.loadResource(Rez.Strings.Discard);
+    }
+
+    // Untyped on purpose: AppBase.get/setProperty are flagged deprecated but
+    // are the only property API on 1.4.
+    function app() {
+        return Application.getApp();
+    }
+
+    // Reads the saved pool length; ignored once the session has started.
+    function loadPool() {
+        if (session != null) {
+            return;
+        }
+        var v = app().getProperty("poolLength");
+        if (!(v instanceof Lang.Number) || v < 0 || v > 2) {
+            v = 0;
+        }
+        poolIdx = v;
+        yards = (v == 2);
+        lapUnits = (v == 1) ? 100 : 50;
+        lapMeters = (v == 1) ? 100.0 : ((v == 2) ? 45.72 : 50.0);
+    }
+
+    function poolLabel() {
+        if (poolIdx == 1) { return sPool50m; }
+        if (poolIdx == 2) { return sPool25yd; }
+        return sPool25m;
+    }
+
+    function setPool(idx) {
+        app().setProperty("poolLength", idx);
+        loadPool();
+        WatchUi.requestUpdate();
+    }
+
+    function showPoolMenu() {
+        var menu = new WatchUi.Menu();
+        menu.setTitle(sPoolTitle);
+        menu.addItem(sPool25m, :pool25m);
+        menu.addItem(sPool50m, :pool50m);
+        menu.addItem(sPool25yd, :pool25yd);
+        WatchUi.pushView(menu, new PoolMenuDelegate(self), WatchUi.SLIDE_UP);
     }
 
     function setLapsLabel() {
@@ -109,6 +159,7 @@ class Probe {
 
     function start() {
         loadStrings();
+        loadPool();
         // Turns the optical HR sensor on; Activity.Info.currentHeartRate reads it.
         // No sensor callback: that cost time on every second.
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
@@ -190,8 +241,8 @@ class Probe {
             try {
                 session = ActivityRecording.createSession({
                     :name => "SwimSet",
-                    :sport => (mode == 2 ? FIT_SPORT_GENERIC : FIT_SPORT_SWIMMING) as Activity.Sport,
-                    :subSport => (mode == 1 ? FIT_SUB_SPORT_LAP_SWIMMING : FIT_SUB_SPORT_GENERIC) as Activity.SubSport
+                    :sport => FIT_SPORT_SWIMMING as Activity.Sport,
+                    :subSport => FIT_SUB_SPORT_GENERIC as Activity.SubSport
                 });
                 createFields();
                 session.start();
@@ -251,12 +302,6 @@ class Probe {
         System.exit();
     }
 
-    function modeName() {
-        if (mode == 1) { return sModePool; }
-        if (mode == 2) { return sModeGeneric; }
-        return sModeSwim;
-    }
-
     function createFields() {
         try {
             fieldTotal = session.createField("CH total", 0, FitContributor.DATA_TYPE_UINT16,
@@ -286,9 +331,9 @@ class Probe {
         }
         laps += 1;
         seriesLaps += 1;
-        if (fieldLapDist != null) { fieldLapDist.setData(2 * POOL_M); }
+        if (fieldLapDist != null) { fieldLapDist.setData((lapMeters + 0.5).toNumber()); }
         if (fieldTotal != null) { fieldTotal.setData(laps); }
-        if (fieldSessDist != null) { fieldSessDist.setData(laps * 2 * POOL_M); }
+        if (fieldSessDist != null) { fieldSessDist.setData((laps * lapMeters + 0.5).toNumber()); }
         if (series == 1 && fieldS1 != null) { fieldS1.setData(seriesLaps); }
         if (series == 2 && fieldS2 != null) { fieldS2.setData(seriesLaps); }
         // addLap can block up to 1.3 s on the 235: write it after the redraw.
@@ -381,10 +426,28 @@ class ProbeDelegate extends WatchUi.BehaviorDelegate {
         if (probe.isRecording()) {
             probe.newSeries();
         } else if (probe.session == null) {
-            probe.mode = (probe.mode + 1) % 3;
-            probe.showBanner(probe.modeName(), null, Graphics.COLOR_DK_BLUE, 1500);
+            probe.showPoolMenu();
         }
         return true;
+    }
+}
+
+class PoolMenuDelegate extends WatchUi.MenuInputDelegate {
+    var probe;
+
+    function initialize(p) {
+        MenuInputDelegate.initialize();
+        probe = p;
+    }
+
+    function onMenuItem(item) {
+        if (item == :pool25m) {
+            probe.setPool(0);
+        } else if (item == :pool50m) {
+            probe.setPool(1);
+        } else if (item == :pool25yd) {
+            probe.setPool(2);
+        }
     }
 }
 
@@ -437,7 +500,7 @@ class ProbeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var t = probe.sStopped;
         if (probe.session == null) {
-            t = probe.sStopped + " · " + probe.modeName();
+            t = probe.sStopped + " · " + probe.poolLabel();
         }
         dc.drawText(w / 2, -1, Graphics.FONT_XTINY, t, Graphics.TEXT_JUSTIFY_CENTER);
     }
@@ -472,7 +535,7 @@ class ProbeView extends WatchUi.View {
         dc.drawLine(w / 2, 62, w / 2, 122);
         drawField(dc, w / 2, 0, 8, p.setLapsLabel(), p.seriesLaps.toString(), true);
         drawField(dc, w / 4, 61, 75, p.sTotalLaps, p.laps.toString(), false);
-        drawField(dc, 3 * w / 4, 61, 75, p.sMeters, (p.laps * 2 * POOL_M).toString(), false);
+        drawField(dc, 3 * w / 4, 61, 75, p.yards ? p.sYards : p.sMeters, (p.laps * p.lapUnits).toString(), false);
         var c = System.getClockTime();
         drawField(dc, w / 2, 120, 132, p.sTime, c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
     }

@@ -1,0 +1,11 @@
+<resources>
+    <settings>
+        <setting propertyKey="@Properties.poolLength" title="@Strings.PoolTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Pool25m</listEntry>
+                <listEntry value="1">@Strings.Pool50m</listEntry>
+                <listEntry value="2">@Strings.Pool25yd</listEntry>
+            </settingConfig>
+        </setting>
+    </settings>
+</resources>

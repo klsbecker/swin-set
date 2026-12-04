@@ -14,9 +14,11 @@
     <string id="PressStart">Start p/ retomar</string>
     <string id="Lap">CH</string>
     <string id="Set">SÉRIE</string>
-    <string id="ModeSwim">NATAÇÃO</string>
-    <string id="ModePool">PISCINA</string>
-    <string id="ModeGeneric">GENÉRICO</string>
+    <string id="Yards">JARDAS</string>
+    <string id="PoolTitle">Piscina</string>
+    <string id="Pool25m">25 m</string>
+    <string id="Pool50m">50 m</string>
+    <string id="Pool25yd">25 yd</string>
     <string id="MenuStopped">Parado</string>
     <string id="Resume">Retomar</string>
     <string id="Save">Salvar</string>

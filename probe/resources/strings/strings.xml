@@ -14,9 +14,11 @@
     <string id="PressStart">Press Start</string>
     <string id="Lap">LAP</string>
     <string id="Set">SET</string>
-    <string id="ModeSwim">SWIM</string>
-    <string id="ModePool">POOL</string>
-    <string id="ModeGeneric">GENERIC</string>
+    <string id="Yards">YARDS</string>
+    <string id="PoolTitle">Pool length</string>
+    <string id="Pool25m">25 m</string>
+    <string id="Pool50m">50 m</string>
+    <string id="Pool25yd">25 yd</string>
     <string id="MenuStopped">Stopped</string>
     <string id="Resume">Resume</string>
     <string id="Save">Save</string>

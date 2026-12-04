@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="1">
-    <iq:application entry="ProbeApp" id="5f1a0c3e9b7d4e2a8c6b1d0f3e5a7c90" launcherIcon="@Drawables.LauncherIcon" minSdkVersion="1.4.0" name="@Strings.AppName" type="watch-app">
+    <iq:application entry="ProbeApp" id="c1fb6ffa59194af99503a728d2d38617" launcherIcon="@Drawables.LauncherIcon" minSdkVersion="1.4.0" name="@Strings.AppName" type="watch-app">
         <iq:products>
             <iq:product id="fr235"/>
         </iq:products>

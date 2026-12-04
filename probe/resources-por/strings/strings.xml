@@ -21,4 +21,10 @@
     <string id="Resume">Retomar</string>
     <string id="Save">Salvar</string>
     <string id="Discard">Descartar</string>
+    <string id="FitDistance">Distância</string>
+    <string id="FitMeters">m</string>
+    <string id="FitTotalLaps">Chegadas</string>
+    <string id="FitLaps">CH</string>
+    <string id="FitSet1">Série 1</string>
+    <string id="FitSet2">Série 2</string>
 </resources>

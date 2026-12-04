@@ -1,0 +1,14 @@
+<resources>
+    <fitContributions>
+        <fitField id="4" displayInActivitySummary="true" sortOrder="0" precision="0"
+                  dataLabel="@Strings.FitDistance" unitLabel="@Strings.FitMeters" />
+        <fitField id="0" displayInActivitySummary="true" sortOrder="1" precision="0"
+                  dataLabel="@Strings.FitTotalLaps" unitLabel="@Strings.FitLaps" />
+        <fitField id="1" displayInActivitySummary="true" sortOrder="2" precision="0"
+                  dataLabel="@Strings.FitSet1" unitLabel="@Strings.FitLaps" />
+        <fitField id="2" displayInActivitySummary="true" sortOrder="3" precision="0"
+                  dataLabel="@Strings.FitSet2" unitLabel="@Strings.FitLaps" />
+        <fitField id="3" displayInActivityLaps="true" sortOrder="4" precision="0"
+                  dataLabel="@Strings.FitDistance" unitLabel="@Strings.FitMeters" />
+    </fitContributions>
+</resources>

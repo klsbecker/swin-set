@@ -21,4 +21,10 @@
     <string id="Resume">Resume</string>
     <string id="Save">Save</string>
     <string id="Discard">Discard</string>
+    <string id="FitDistance">Distance</string>
+    <string id="FitMeters">m</string>
+    <string id="FitTotalLaps">Total laps</string>
+    <string id="FitLaps">laps</string>
+    <string id="FitSet1">Set 1</string>
+    <string id="FitSet2">Set 2</string>
 </resources>

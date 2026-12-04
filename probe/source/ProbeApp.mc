@@ -265,11 +265,11 @@ class Probe {
                 { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "CH" });
             fieldS2 = session.createField("CH S2", 2, FitContributor.DATA_TYPE_UINT16,
                 { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "CH" });
-            // Lap distance in meters overriding native lap total_distance (field 9).
+            // Lap distance in meters; Garmin Connect never lets app fields replace the native one.
             fieldLapDist = session.createField("dist", 3, FitContributor.DATA_TYPE_UINT32,
-                { :mesgType => FitContributor.MESG_TYPE_LAP, :units => "m", :nativeNum => 9 });
+                { :mesgType => FitContributor.MESG_TYPE_LAP, :units => "m" });
             fieldSessDist = session.createField("distancia", 4, FitContributor.DATA_TYPE_UINT32,
-                { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "m", :nativeNum => 9 });
+                { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "m" });
             fieldSessDist.setData(0);
             fieldTotal.setData(0);
             fieldS1.setData(0);

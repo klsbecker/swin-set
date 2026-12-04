@@ -52,6 +52,7 @@ class Probe {
     var fieldS2 = null;
     var fieldLapDist = null;
     var fieldSessDist = null;
+    var hr = null;
     var timer;
     var lapTimer;
     var menuTimer;
@@ -74,6 +75,9 @@ class Probe {
         // Turns the optical HR sensor on; Activity.Info.currentHeartRate reads it.
         // No sensor callback: that cost time on every second.
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
+        // In swimming sessions on the 235 the query APIs return null while the
+        // sensor event still carries the rate, so keep the last value from it.
+        Sensor.enableSensorEvents(method(:onSensor));
         timer = new Timer.Timer();
         timer.start(method(:onTick), 1000, true);
         lapTimer = new Timer.Timer();
@@ -122,6 +126,10 @@ class Probe {
     }
 
     // Own activity timer: Activity.Info.timerTime ran from app launch on the 235.
+    function onSensor(info as Sensor.Info) as Void {
+        hr = info.heartRate;
+    }
+
     function timerMs() {
         if (runningSince != null) {
             return elapsedMs + (System.getTimer() - runningSince);
@@ -442,9 +450,9 @@ class ProbeView extends WatchUi.View {
         dc.setPenWidth(2);
         dc.drawLine(0, 90, w, 90);
         var info = Activity.getActivityInfo();
-        var hr = info != null ? info.currentHeartRate : null;
-        if (hr == null) {
-            hr = Sensor.getInfo().heartRate;
+        var hr = p.hr;
+        if (hr == null && info != null) {
+            hr = info.currentHeartRate;
         }
         drawField(dc, w / 2, 12, 27, "FREQ. CARDÍACA", hr == null ? "--" : hr.toString(), true);
         drawField(dc, w / 2, 92, 105, "TEMPO", p.formatTime(p.timerMs()), true);

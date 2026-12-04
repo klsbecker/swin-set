@@ -70,8 +70,45 @@ class Probe {
     var bannerColor = Graphics.COLOR_BLACK;
     var bannerUntil = 0;
     var lastLapTimerMs = 0;
+    var sSetWord; var sLapsWord; var setFirst; var sTotalLaps; var sMeters; var sTime; var sHeartRate; var sTimer;
+    var sGo; var sStop; var sStopped; var sPressStart; var sLap; var sSet;
+    var sModeSwim; var sModePool; var sModeGeneric;
+    var sMenuStopped; var sResume; var sSave; var sDiscard;
+
+    function loadStrings() {
+        sSetWord = WatchUi.loadResource(Rez.Strings.SetWord);
+        sLapsWord = WatchUi.loadResource(Rez.Strings.LapsWord);
+        // "1": "SET n LAPS", "0": "CH SÉRIE n".
+        setFirst = WatchUi.loadResource(Rez.Strings.SetFirst).equals("1");
+        sTotalLaps = WatchUi.loadResource(Rez.Strings.TotalLaps);
+        sMeters = WatchUi.loadResource(Rez.Strings.Meters);
+        sTime = WatchUi.loadResource(Rez.Strings.Time);
+        sHeartRate = WatchUi.loadResource(Rez.Strings.HeartRate);
+        sTimer = WatchUi.loadResource(Rez.Strings.Timer);
+        sGo = WatchUi.loadResource(Rez.Strings.Go);
+        sStop = WatchUi.loadResource(Rez.Strings.Stop);
+        sStopped = WatchUi.loadResource(Rez.Strings.Stopped);
+        sPressStart = WatchUi.loadResource(Rez.Strings.PressStart);
+        sLap = WatchUi.loadResource(Rez.Strings.Lap);
+        sSet = WatchUi.loadResource(Rez.Strings.Set);
+        sModeSwim = WatchUi.loadResource(Rez.Strings.ModeSwim);
+        sModePool = WatchUi.loadResource(Rez.Strings.ModePool);
+        sModeGeneric = WatchUi.loadResource(Rez.Strings.ModeGeneric);
+        sMenuStopped = WatchUi.loadResource(Rez.Strings.MenuStopped);
+        sResume = WatchUi.loadResource(Rez.Strings.Resume);
+        sSave = WatchUi.loadResource(Rez.Strings.Save);
+        sDiscard = WatchUi.loadResource(Rez.Strings.Discard);
+    }
+
+    function setLapsLabel() {
+        if (setFirst) {
+            return sSetWord + " " + series + " " + sLapsWord;
+        }
+        return sLapsWord + " " + sSetWord + " " + series;
+    }
 
     function start() {
+        loadStrings();
         // Turns the optical HR sensor on; Activity.Info.currentHeartRate reads it.
         // No sensor callback: that cost time on every second.
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
@@ -142,7 +179,7 @@ class Probe {
             System.exit();
         }
         if (!isRecording()) {
-            showBanner("PARADO", "Start p/ retomar", Graphics.COLOR_RED, 1500);
+            showBanner(sStopped, sPressStart, Graphics.COLOR_RED, 1500);
             return;
         }
         lap();
@@ -161,7 +198,7 @@ class Probe {
                 runningSince = System.getTimer();
                 lastLapTimerMs = 0;
                 alert();
-                showBanner("IR", null, Graphics.COLOR_DK_GREEN, 1500);
+                showBanner(sGo, null, Graphics.COLOR_DK_GREEN, 1500);
             } catch (e) {
                 log("start: " + e.getErrorMessage());
             }
@@ -181,7 +218,7 @@ class Probe {
             runningSince = null;
         }
         alert();
-        showBanner("PARAR", null, Graphics.COLOR_RED, 1200);
+        showBanner(sStop, null, Graphics.COLOR_RED, 1200);
         menuTimer.start(method(:showPauseMenu), 1200, false);
     }
 
@@ -191,10 +228,10 @@ class Probe {
             return;
         }
         var menu = new WatchUi.Menu();
-        menu.setTitle("Parado");
-        menu.addItem("Retomar", :resume);
-        menu.addItem("Salvar", :save);
-        menu.addItem("Descartar", :discard);
+        menu.setTitle(sMenuStopped);
+        menu.addItem(sResume, :resume);
+        menu.addItem(sSave, :save);
+        menu.addItem(sDiscard, :discard);
         WatchUi.pushView(menu, new PauseMenuDelegate(self), WatchUi.SLIDE_UP);
     }
 
@@ -202,7 +239,7 @@ class Probe {
         session.start();
         runningSince = System.getTimer();
         alert();
-        showBanner("IR", null, Graphics.COLOR_DK_GREEN, 1500);
+        showBanner(sGo, null, Graphics.COLOR_DK_GREEN, 1500);
     }
 
     function discardAndExit() {
@@ -215,9 +252,9 @@ class Probe {
     }
 
     function modeName() {
-        if (mode == 1) { return "PISCINA"; }
-        if (mode == 2) { return "GENÉRICO"; }
-        return "NATAÇÃO";
+        if (mode == 1) { return sModePool; }
+        if (mode == 2) { return sModeGeneric; }
+        return sModeSwim;
     }
 
     function createFields() {
@@ -262,7 +299,7 @@ class Probe {
         var now = timerMs();
         var lapMs = now - lastLapTimerMs;
         lastLapTimerMs = now;
-        showBanner("CH " + seriesLaps + "  " + formatTime(lapMs), null, Graphics.COLOR_BLACK, 1000);
+        showBanner(sLap + " " + seriesLaps + "  " + formatTime(lapMs), null, Graphics.COLOR_BLACK, 1000);
     }
 
     function writeLaps() as Void {
@@ -280,7 +317,7 @@ class Probe {
         series += 1;
         seriesLaps = 0;
         alert();
-        showBanner("SÉRIE " + series, null, Graphics.COLOR_BLUE, 1200);
+        showBanner(sSet + " " + series, null, Graphics.COLOR_BLUE, 1200);
     }
 
     function formatTime(ms) {
@@ -398,9 +435,9 @@ class ProbeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_RED);
         dc.fillRectangle(0, 0, w, 21);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        var t = "PARADO";
+        var t = probe.sStopped;
         if (probe.session == null) {
-            t = "PARADO · " + probe.modeName();
+            t = probe.sStopped + " · " + probe.modeName();
         }
         dc.drawText(w / 2, -1, Graphics.FONT_XTINY, t, Graphics.TEXT_JUSTIFY_CENTER);
     }
@@ -433,11 +470,11 @@ class ProbeView extends WatchUi.View {
         dc.drawLine(0, 62, w, 62);
         dc.drawLine(0, 122, w, 122);
         dc.drawLine(w / 2, 62, w / 2, 122);
-        drawField(dc, w / 2, 0, 8, "CH SÉRIE " + p.series, p.seriesLaps.toString(), true);
-        drawField(dc, w / 4, 61, 75, "CH TOTAL", p.laps.toString(), false);
-        drawField(dc, 3 * w / 4, 61, 75, "METROS", (p.laps * 2 * POOL_M).toString(), false);
+        drawField(dc, w / 2, 0, 8, p.setLapsLabel(), p.seriesLaps.toString(), true);
+        drawField(dc, w / 4, 61, 75, p.sTotalLaps, p.laps.toString(), false);
+        drawField(dc, 3 * w / 4, 61, 75, p.sMeters, (p.laps * 2 * POOL_M).toString(), false);
         var c = System.getClockTime();
-        drawField(dc, w / 2, 120, 132, "HORA", c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
+        drawField(dc, w / 2, 120, 132, p.sTime, c.hour.format("%02d") + ":" + c.min.format("%02d") + ":" + c.sec.format("%02d"), false);
     }
 
     // Heart rate and activity timer.
@@ -454,8 +491,8 @@ class ProbeView extends WatchUi.View {
         if (hr == null && info != null) {
             hr = info.currentHeartRate;
         }
-        drawField(dc, w / 2, 12, 27, "FREQ. CARDÍACA", hr == null ? "--" : hr.toString(), true);
-        drawField(dc, w / 2, 92, 105, "TEMPO", p.formatTime(p.timerMs()), true);
+        drawField(dc, w / 2, 12, 27, p.sHeartRate, hr == null ? "--" : hr.toString(), true);
+        drawField(dc, w / 2, 92, 105, p.sTimer, p.formatTime(p.timerMs()), true);
     }
 
     // Label and number drawn top-justified at labelY / numY.

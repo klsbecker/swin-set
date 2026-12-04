@@ -1,0 +1,24 @@
+<resources>
+    <string id="AppName">SwimSet</string>
+    <string id="SetWord">SÉRIE</string>
+    <string id="LapsWord">CH</string>
+    <string id="SetFirst">0</string>
+    <string id="TotalLaps">CH TOTAL</string>
+    <string id="Meters">METROS</string>
+    <string id="Time">HORA</string>
+    <string id="HeartRate">FREQ. CARDÍACA</string>
+    <string id="Timer">TEMPO</string>
+    <string id="Go">IR</string>
+    <string id="Stop">PARAR</string>
+    <string id="Stopped">PARADO</string>
+    <string id="PressStart">Start p/ retomar</string>
+    <string id="Lap">CH</string>
+    <string id="Set">SÉRIE</string>
+    <string id="ModeSwim">NATAÇÃO</string>
+    <string id="ModePool">PISCINA</string>
+    <string id="ModeGeneric">GENÉRICO</string>
+    <string id="MenuStopped">Parado</string>
+    <string id="Resume">Retomar</string>
+    <string id="Save">Salvar</string>
+    <string id="Discard">Descartar</string>
+</resources>

@@ -1,0 +1,24 @@
+<resources>
+    <string id="AppName">SwimSet</string>
+    <string id="SetWord">SET</string>
+    <string id="LapsWord">LAPS</string>
+    <string id="SetFirst">1</string>
+    <string id="TotalLaps">TOTAL LAPS</string>
+    <string id="Meters">METERS</string>
+    <string id="Time">TIME</string>
+    <string id="HeartRate">HEART RATE</string>
+    <string id="Timer">TIMER</string>
+    <string id="Go">GO</string>
+    <string id="Stop">STOP</string>
+    <string id="Stopped">STOPPED</string>
+    <string id="PressStart">Press Start</string>
+    <string id="Lap">LAP</string>
+    <string id="Set">SET</string>
+    <string id="ModeSwim">SWIM</string>
+    <string id="ModePool">POOL</string>
+    <string id="ModeGeneric">GENERIC</string>
+    <string id="MenuStopped">Stopped</string>
+    <string id="Resume">Resume</string>
+    <string id="Save">Save</string>
+    <string id="Discard">Discard</string>
+</resources>
